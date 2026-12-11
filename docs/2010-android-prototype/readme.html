@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contrail — Project Status &amp; Architecture Documentation</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --bg-elev: #121827;
+      --bg-card: #161d30;
+      --bg-code: #0d1220;
+      --border: #25304d;
+      --border-strong: #354670;
+      --text: #e6ecff;
+      --text-muted: #98a6c9;
+      --cyan: #22d3ee;
+      --magenta: #f43f8e;
+      --yellow: #facc15;
+      --green: #34d399;
+      --blue: #60a5fa;
+      --orange: #fb923c;
+      --red: #f87171;
+      --radius: 12px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(244, 63, 142, 0.08), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* ZX Spectrum inspired rainbow accent bar */
+    .spectrum-bar {
+      height: 5px;
+      background: linear-gradient(
+        90deg,
+        #ef4444 0%, #ef4444 20%,
+        #facc15 20%, #facc15 40%,
+        #22c55e 40%, #22c55e 60%,
+        #22d3ee 60%, #22d3ee 80%,
+        #f43f8e 80%, #f43f8e 100%
+      );
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    /* Header / Hero */
+    header.hero {
+      background: linear-gradient(145deg, rgba(22, 29, 48, 0.95), rgba(14, 19, 34, 0.95));
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 2.25rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header.hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      margin: 0 0 0.6rem;
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 72ch;
+      margin: 0 0 1.5rem;
+    }
+
+    .subtitle a {
+      color: var(--cyan);
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(34, 211, 238, 0.5);
+    }
+
+    .subtitle a:hover {
+      color: #67e8f9;
+      border-bottom-style: solid;
+    }
+
+    /* Quick metadata strip */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.85rem;
+      margin-top: 1.25rem;
+    }
+
+    .meta-item {
+      background: rgba(11, 14, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.95rem;
+    }
+
+    .meta-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .meta-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Navigation pills */
+    nav.toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1.5rem 0 2rem;
+    }
+
+    nav.toc a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 0.42rem 0.85rem;
+      border-radius: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    nav.toc a:hover {
+      color: var(--text);
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    /* Sections */
+    section {
+      margin-bottom: 2.5rem;
+    }
+
+    h2 {
+      font-size: 1.55rem;
+      margin: 0 0 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    h2 .section-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    h3 {
+      font-size: 1.12rem;
+      margin: 1.4rem 0 0.55rem;
+      color: #f0f5ff;
+    }
+
+    p {
+      margin: 0 0 0.95rem;
+    }
+
+    a {
+      color: var(--cyan);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 0.88em;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+      color: #a5f3fc;
+    }
+
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      margin: 1rem 0;
+    }
+
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      color: #cbd5f5;
+    }
+
+    /* Cards & Callouts */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 1.15rem 1.35rem;
+      margin: 1.25rem 0;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--cyan);
+      background: rgba(34, 211, 238, 0.06);
+    }
+
+    .callout.warn {
+      border-left-color: var(--yellow);
+      background: rgba(250, 204, 21, 0.06);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-done {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .badge-partial {
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--yellow);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+    }
+
+    .badge-todo {
+      background: rgba(244, 63, 142, 0.14);
+      color: var(--magenta);
+      border: 1px solid rgba(244, 63, 142, 0.35);
+    }
+
+    .badge-template {
+      background: rgba(96, 165, 250, 0.14);
+      color: var(--blue);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      margin: 1rem 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(11, 14, 23, 0.55);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Progress bar */
+    .progress-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.4rem;
+      margin: 1.2rem 0;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.6rem;
+      font-size: 0.92rem;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .progress-fill-done {
+      width: 15%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+    }
+
+    .progress-fill-partial {
+      width: 10%;
+      background: var(--yellow);
+    }
+
+    .progress-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      margin-top: 0.7rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 0.4rem;
+    }
+
+    /* SVG Diagram figures */
+    figure.diagram {
+      margin: 1.25rem 0;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    figure.diagram svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    figure.diagram figcaption {
+      margin-top: 0.85rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Asset previews */
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+
+    .asset-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .asset-thumb {
+      width: 72px;
+      height: 72px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-code);
+      object-fit: contain;
+      flex-shrink: 0;
+      image-rendering: pixelated;
+    }
+
+    .asset-meta h4 {
+      margin: 0 0 0.25rem;
+      font-size: 0.95rem;
+    }
+
+    .asset-meta p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Lists */
+    ul, ol {
+      padding-left: 1.35rem;
+      margin: 0.5rem 0 1rem;
+    }
+
+    li {
+      margin-bottom: 0.45rem;
+    }
+
+    .roadmap-step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .step-num {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan);
+      font-weight: 800;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .roadmap-step h3 {
+      margin: 0 0 0.35rem;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="spectrum-bar" aria-hidden="true"></div>
+
+  <div class="container">
+    <header class="hero">
+      <div class="hero-inner">
+        <div class="eyebrow">Project Archive &bull; Status Report</div>
+        <h1>Contrail</h1>
+        <p class="subtitle">
+          An unfinished 2010 Android OpenGL ES 3D game prototype inspired by Malcolm Evans's 1983 ZX Spectrum classic
+          <a href="https://en.wikipedia.org/wiki/Knot_in_3D" target="_blank" rel="noopener">Knot in 3D</a>.
+        </p>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="meta-label">Package</div>
+            <div class="meta-value"><code>com.mackrill.contrail</code></div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Single Commit</div>
+            <div class="meta-value"><code>d82eba9</code> &bull; 17 Jul 2010</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Target Platform</div>
+            <div class="meta-value">Android 1.5 – 2.1 (GLES 1.0/1.1)</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Current Milestone</div>
+            <div class="meta-value" style="color: var(--yellow);">Stage 0 — 3D Bootstrap</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="Table of contents">
+      <a href="#summary">1. Where You Got To</a>
+      <a href="#inspiration">2. Knot in 3D Inspiration</a>
+      <a href="#architecture">3. Codebase &amp; Architecture</a>
+      <a href="#map-controls">4. Demo Map &amp; Controls</a>
+      <a href="#quirks">5. Quirks &amp; Limitations</a>
+      <a href="#gap">6. Feature Gap Analysis</a>
+      <a href="#roadmap">7. Roadmap to Finish</a>
+    </nav>
+
+    <!-- 1. SUMMARY -->
+    <section id="summary">
+      <h2><span class="section-num">01</span> Executive Summary: Where You Got To</h2>
+
+      <div class="callout">
+        <div class="callout-title">Bottom Line</div>
+        <p style="margin-bottom: 0;">
+          This repository represents the <strong>initial 3D engine bootstrap</strong> for <em>Contrail</em>. You created an Eclipse ADT Android project under <code>com.mackrill.contrail</code> and imported <strong>Savas Ziplies's (INsanityDesign) Android port of NeHe OpenGL Lesson 10 (<em>"Loading And Moving Through A 3D World"</em>)</strong> as a working OpenGL ES 1.0/1.1 foundation—then stopped before writing custom <em>Knot in 3D</em> gameplay logic.
+        </p>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-header">
+          <strong>Estimated Progress Toward a Playable <em>Knot in 3D</em> Game</strong>
+          <span style="color: var(--text-muted);">Bootstrap Complete &bull; Gameplay Not Started</span>
+        </div>
+        <div class="progress-track" role="img" aria-label="Progress bar: 15% done, 10% partial, 75% not started">
+          <div class="progress-fill-done"></div>
+          <div class="progress-fill-partial"></div>
+        </div>
+        <div class="progress-legend">
+          <span><span class="dot" style="background: var(--green);"></span>Done: Android GLES viewport &amp; renderer shell</span>
+          <span><span class="dot" style="background: var(--yellow);"></span>Partial: Input plumbing (2D walk + free-look)</span>
+          <span><span class="dot" style="background: var(--bg-code); border: 1px solid var(--border-strong);"></span>Remaining: 3D grid, 6-axis flight, contrails, collisions, AI chasers, HUD</span>
+        </div>
+      </div>
+
+      <p>
+        All three Java source files (<code>Run.java</code>, <code>Lesson10.java</code>, <code>World.java</code>) and all assets (<code>assets/world.txt</code>, <code>res/drawable/mud.bmp</code>, <code>res/drawable/icon.png</code>, <code>res/values/strings.xml</code>) remain essentially unmodified from the NeHe Lesson 10 Android template aside from the package refactor to <code>com.mackrill.contrail</code> and the Eclipse project name <code>Contrail</code>.
+      </p>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        <strong>Historical footnote:</strong> The Git remote also preserves an <code>origin/wiki</code> branch migrated automatically from Google Code in July 2015 containing a single test stub (<code>ProjectHome.md</code>: <code>Testing</code>).
+      </p>
+    </section>
+
+    <!-- 2. INSPIRATION -->
+    <section id="inspiration">
+      <h2><span class="section-num">02</span> Inspiration: <em>Knot in 3D</em> (1983)</h2>
+      <div class="two-col">
+        <div class="card">
+          <h3>The ZX Spectrum Original</h3>
+          <p>
+            Written by <strong>Malcolm Evans</strong> and published by <strong>New Generation Software</strong> in 1983,
+            <a href="https://en.wikipedia.org/wiki/Knot_in_3D" target="_blank" rel="noopener"><em>Knot in 3D</em></a>
+            took the <em>Tron</em> Light Cycles concept and expanded it into true first-person 3D space—a remarkable technical feat on 48K ZX Spectrum hardware.
+          </p>
+          <ul>
+            <li><strong>16 &times; 16 &times; 16 wrap-around volume:</strong> Crossing any boundary wraps smoothly to the opposite side (3-torus topology).</li>
+            <li><strong>Constant motion + solid trails:</strong> You fly continuously forward, leaving a growing 3D ribbon/knot behind you.</li>
+            <li><strong>3 degrees of freedom &amp; "Flip":</strong> Turn across all 6 cardinal axes and use the signature flip control to spin perspective out of tight spots.</li>
+            <li><strong>AI Chasers:</strong> Rival trails steadily fill the 3D void, turning spatial awareness into the core survival challenge.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Why NeHe Lesson 10 Was the Starting Point</h3>
+          <p>
+            In July 2010 (Android 1.5–2.1 era), the INsanityDesign Android ports of the classic <strong>NeHe OpenGL tutorials</strong> were the de-facto starter kit for mobile 3D graphics.
+          </p>
+          <p>
+            <strong>Lesson 10</strong> specifically teaches:
+          </p>
+          <ul>
+            <li>Setting up a fullscreen <code>GLSurfaceView</code> &amp; perspective projection</li>
+            <li>Loading triangle meshes into native-order direct <code>FloatBuffer</code>s</li>
+            <li>Building filtered &amp; mipmapped textures in OpenGL ES 1.0/1.1</li>
+            <li>Driving a first-person camera from D-pad and touchscreen input</li>
+          </ul>
+          <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.9rem;">
+            It was a natural stepping stone toward replacing the static room with a 3D cubic lattice and dynamic player contrails.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ARCHITECTURE -->
+    <section id="architecture">
+      <h2><span class="section-num">03</span> Codebase &amp; Architecture</h2>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 270" width="860" height="270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Contrail component architecture diagram">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" />
+            </marker>
+            <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#98a6c9" />
+            </marker>
+          </defs>
+
+          <!-- Run.java -->
+          <rect x="20" y="75" width="180" height="120" rx="10" fill="#161d30" stroke="#22d3ee" stroke-width="1.8" />
+          <text x="110" y="102" text-anchor="middle" fill="#22d3ee" font-family="monospace" font-size="14" font-weight="bold">Run.java</text>
+          <text x="110" y="122" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="11">Android Activity (49 lines)</text>
+          <line x1="36" y1="134" x2="184" y2="134" stroke="#25304d" />
+          <text x="110" y="154" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">onCreate()</text>
+          <text x="110" y="172" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">onResume() / onPause()</text>
+
+          <!-- Arrow Run -> Lesson10 -->
+          <line x1="200" y1="135" x2="258" y2="135" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrow)" />
+          <text x="229" y="126" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="10">hosts</text>
+
+          <!-- Lesson10.java -->
+          <rect x="265" y="45" width="215" height="180" rx="10" fill="#161d30" stroke="#60a5fa" stroke-width="1.8" />
+          <text x="372" y="72" text-anchor="middle" fill="#60a5fa" font-family="monospace" font-size="14" font-weight="bold">Lesson10.java</text>
+          <text x="372" y="92" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="11">GLSurfaceView + Renderer (199 lines)</text>
+          <line x1="281" y1="104" x2="464" y2="104" stroke="#25304d" />
+          <text x="372" y="124" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">onSurfaceCreated() / Changed()</text>
+          <text x="372" y="144" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">onDrawFrame() (blend/depth)</text>
+          <text x="372" y="164" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">onKeyUp() &rarr; filter 0/1/2</text>
+          <text x="372" y="184" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">onTouchEvent() &rarr; blend toggle</text>
+          <text x="372" y="208" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="10">45&deg; FOV &bull; near 0.1 &bull; far 100</text>
+
+          <!-- Arrow Lesson10 -> World -->
+          <line x1="480" y1="135" x2="538" y2="135" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrow)" />
+          <text x="509" y="126" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="10">draw / input</text>
+
+          <!-- World.java -->
+          <rect x="545" y="25" width="295" height="150" rx="10" fill="#161d30" stroke="#34d399" stroke-width="1.8" />
+          <text x="692" y="52" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="14" font-weight="bold">World.java</text>
+          <text x="692" y="72" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="11">Scene, Textures, Camera &amp; Input (481 lines)</text>
+          <line x1="561" y1="84" x2="824" y2="84" stroke="#25304d" />
+          <text x="692" y="104" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">loadWorld() &rarr; FloatBuffer (verts/UVs)</text>
+          <text x="692" y="124" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">loadGLTexture() + buildMipmap()</text>
+          <text x="692" y="144" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">draw() &rarr; glDrawArrays(GL_TRIANGLES)</text>
+          <text x="692" y="164" text-anchor="middle" fill="#e6ecff" font-family="monospace" font-size="11">onKeyDown() (XZ walk) &bull; onTouch() (look)</text>
+
+          <!-- Assets boxes -->
+          <line x1="620" y1="175" x2="620" y2="205" stroke="#98a6c9" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-muted)" />
+          <line x1="765" y1="175" x2="765" y2="205" stroke="#98a6c9" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-muted)" />
+
+          <rect x="545" y="212" width="142" height="44" rx="8" fill="#121827" stroke="#354670" />
+          <text x="616" y="232" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="11">assets/world.txt</text>
+          <text x="616" y="248" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="10">36 triangles (18 quads)</text>
+
+          <rect x="698" y="212" width="142" height="44" rx="8" fill="#121827" stroke="#354670" />
+          <text x="769" y="232" text-anchor="middle" fill="#f43f8e" font-family="monospace" font-size="11">drawable/mud.bmp</text>
+          <text x="769" y="248" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="10">256&times;256 24-bit BMP</text>
+        </svg>
+        <figcaption>Figure 1 — Runtime call flow and asset loading across the three Java classes in <code>com.mackrill.contrail</code>.</figcaption>
+      </figure>
+
+      <h3>File-by-File Inventory</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Role</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>src/com/mackrill/contrail/Run.java</code></td>
+              <td>Launcher <code>Activity</code>. Creates <code>Lesson10</code> as the fullscreen view and forwards <code>onResume()</code>/<code>onPause()</code>.</td>
+              <td><span class="badge badge-done">Working</span></td>
+            </tr>
+            <tr>
+              <td><code>src/com/mackrill/contrail/Lesson10.java</code></td>
+              <td><code>GLSurfaceView</code> &amp; <code>Renderer</code>. Initializes OpenGL ES 1.0 state, 45&deg; perspective projection, depth/blend toggling, and D-pad center filter cycling.</td>
+              <td><span class="badge badge-template">Template</span></td>
+            </tr>
+            <tr>
+              <td><code>src/com/mackrill/contrail/World.java</code></td>
+              <td>Parses <code>world.txt</code> into direct <code>FloatBuffer</code>s, loads 3 filtered texture variants (with software mipmap fallback), applies FPS camera transform, and handles D-pad/touch listeners.</td>
+              <td><span class="badge badge-template">Template</span></td>
+            </tr>
+            <tr>
+              <td><code>assets/world.txt</code></td>
+              <td>Text mesh file with <code>NUMPOLLIES 36</code> (floor, ceiling, 4-doorway inner room, 4 open hallways).</td>
+              <td><span class="badge badge-template">Demo Map</span></td>
+            </tr>
+            <tr>
+              <td><code>res/drawable/mud.bmp</code></td>
+              <td>256&times;256 uncompressed 24-bit BMP (classic NeHe Lesson 10 sepia portrait texture) applied to every polygon.</td>
+              <td><span class="badge badge-template">Placeholder</span></td>
+            </tr>
+            <tr>
+              <td><code>res/drawable/icon.png</code></td>
+              <td>48&times;48 PNG launcher icon showing the Android mascot behind the blue NeHe logo.</td>
+              <td><span class="badge badge-template">Placeholder</span></td>
+            </tr>
+            <tr>
+              <td><code>res/values/strings.xml</code></td>
+              <td>String resources—still declares <code>app_name</code> as <code>"NeHe Android Lesson 10"</code> and author as Savas Ziplies.</td>
+              <td><span class="badge badge-template">Unchanged</span></td>
+            </tr>
+            <tr>
+              <td><code>AndroidManifest.xml</code></td>
+              <td>Declares package <code>com.mackrill.contrail</code>, <code>minSdkVersion="3"</code>, fullscreen theme, and launcher activity <code>.Run</code>.</td>
+              <td><span class="badge badge-done">Configured</span></td>
+            </tr>
+            <tr>
+              <td><code>.project</code>, <code>.classpath</code>, <code>default.properties</code></td>
+              <td>Legacy Eclipse ADT project named <code>Contrail</code> targeting <code>android-7</code> (Android 2.1 Eclair).</td>
+              <td><span class="badge badge-partial">Legacy</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Bundled Graphic Assets (Archived in Commit <code>d82eba9</code>)</h3>
+      <div class="asset-grid">
+        <div class="asset-card">
+          <div class="asset-meta">
+            <h4><code>res/drawable/icon.png</code></h4>
+            <p>2.6 KB PNG &bull; Original NeHe Android port launcher icon (removed when resetting the repo; preserved in Git commit <code>d82eba9</code>).</p>
+          </div>
+        </div>
+        <div class="asset-card">
+          <div class="asset-meta">
+            <h4><code>res/drawable/mud.bmp</code></h4>
+            <p>196.6 KB (256&times;256 BMP) &bull; Classic NeHe Lesson 10 sepia texture tiled across all 36 world triangles (preserved in Git commit <code>d82eba9</code>).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DEMO MAP & CONTROLS -->
+    <section id="map-controls">
+      <h2><span class="section-num">04</span> Demo Geometry &amp; Controls</h2>
+
+      <div class="two-col">
+        <figure class="diagram" style="margin: 0;">
+          <svg viewBox="0 0 360 360" width="340" height="340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Top-down plan of assets/world.txt coordinates">
+            <!-- Background grid (-3 to +3 mapped to 40..320, scale 46.67 px/unit, center 180,180) -->
+            <rect x="40" y="40" width="280" height="280" fill="#121827" stroke="#25304d" stroke-width="1.5" stroke-dasharray="5 4" />
+            <!-- Subtle unit grid lines -->
+            <g stroke="#1c253d" stroke-width="1">
+              <line x1="86.7" y1="40" x2="86.7" y2="320" />
+              <line x1="133.3" y1="40" x2="133.3" y2="320" />
+              <line x1="180" y1="40" x2="180" y2="320" />
+              <line x1="226.7" y1="40" x2="226.7" y2="320" />
+              <line x1="273.3" y1="40" x2="273.3" y2="320" />
+              <line x1="40" y1="86.7" x2="320" y2="86.7" />
+              <line x1="40" y1="133.3" x2="320" y2="133.3" />
+              <line x1="40" y1="180" x2="320" y2="180" />
+              <line x1="40" y1="226.7" x2="320" y2="226.7" />
+              <line x1="40" y1="273.3" x2="320" y2="273.3" />
+            </g>
+
+            <!-- Floor highlight inside room + hallways -->
+            <rect x="86.7" y="86.7" width="186.6" height="186.6" fill="rgba(34,211,238,0.08)" />
+            <rect x="156.7" y="40" width="46.6" height="46.7" fill="rgba(34,211,238,0.08)" />
+            <rect x="156.7" y="273.3" width="46.6" height="46.7" fill="rgba(34,211,238,0.08)" />
+            <rect x="40" y="156.7" width="46.7" height="46.6" fill="rgba(34,211,238,0.08)" />
+            <rect x="273.3" y="156.7" width="46.7" height="46.6" fill="rgba(34,211,238,0.08)" />
+
+            <!-- Walls (exact coordinates from world.txt) -->
+            <g stroke="#22d3ee" stroke-width="4" stroke-linecap="round">
+              <!-- A1 & A2 (z = -2) -->
+              <line x1="86.7" y1="86.7" x2="156.7" y2="86.7" />
+              <line x1="203.3" y1="86.7" x2="273.3" y2="86.7" />
+              <!-- B1 & B2 (z = +2) -->
+              <line x1="86.7" y1="273.3" x2="156.7" y2="273.3" />
+              <line x1="203.3" y1="273.3" x2="273.3" y2="273.3" />
+              <!-- C1 & C2 (x = -2) -->
+              <line x1="86.7" y1="86.7" x2="86.7" y2="156.7" />
+              <line x1="86.7" y1="203.3" x2="86.7" y2="273.3" />
+              <!-- D1 & D2 (x = +2) -->
+              <line x1="273.3" y1="86.7" x2="273.3" y2="156.7" />
+              <line x1="273.3" y1="203.3" x2="273.3" y2="273.3" />
+            </g>
+
+            <!-- Hallway walls -->
+            <g stroke="#f43f8e" stroke-width="4" stroke-linecap="round">
+              <!-- Upper hallway (z: -3..-2, x = ±0.5) -->
+              <line x1="156.7" y1="40" x2="156.7" y2="86.7" />
+              <line x1="203.3" y1="40" x2="203.3" y2="86.7" />
+              <!-- Lower hallway (z: +2..+3, x = ±0.5) -->
+              <line x1="156.7" y1="273.3" x2="156.7" y2="320" />
+              <line x1="203.3" y1="273.3" x2="203.3" y2="320" />
+              <!-- Left hallway (x: -3..-2, z = ±0.5) -->
+              <line x1="40" y1="156.7" x2="86.7" y2="156.7" />
+              <line x1="40" y1="203.3" x2="86.7" y2="203.3" />
+              <!-- Right hallway (x: +2..+3, z = ±0.5) -->
+              <line x1="273.3" y1="156.7" x2="320" y2="156.7" />
+              <line x1="273.3" y1="203.3" x2="320" y2="203.3" />
+            </g>
+
+            <!-- Spawn point -->
+            <circle cx="180" cy="180" r="6" fill="#facc15" />
+            <line x1="180" y1="174" x2="180" y2="154" stroke="#facc15" stroke-width="2" />
+            <polygon points="180,149 175,157 185,157" fill="#facc15" />
+            <text x="180" y="202" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="10">Start (0, 0.25, 0)</text>
+
+            <!-- Axis labels -->
+            <text x="180" y="25" text-anchor="middle" fill="#98a6c9" font-family="monospace" font-size="11">z = -3.0 (Forward)</text>
+            <text x="180" y="346" text-anchor="middle" fill="#98a6c9" font-family="monospace" font-size="11">z = +3.0</text>
+            <text x="16" y="184" text-anchor="middle" fill="#98a6c9" font-family="monospace" font-size="11" transform="rotate(-90 16 184)">x = -3.0</text>
+            <text x="344" y="184" text-anchor="middle" fill="#98a6c9" font-family="monospace" font-size="11" transform="rotate(90 344 184)">x = +3.0</text>
+
+            <!-- Wall labels -->
+            <text x="121" y="79" text-anchor="middle" fill="#67e8f9" font-family="monospace" font-size="9">A1</text>
+            <text x="238" y="79" text-anchor="middle" fill="#67e8f9" font-family="monospace" font-size="9">A2</text>
+            <text x="121" y="288" text-anchor="middle" fill="#67e8f9" font-family="monospace" font-size="9">B1</text>
+            <text x="238" y="288" text-anchor="middle" fill="#67e8f9" font-family="monospace" font-size="9">B2</text>
+          </svg>
+          <figcaption>
+            Figure 2 — Exact top-down geometry of <code>assets/world.txt</code> (36 triangles: 6&times;6 floor &amp; ceiling at <code>y=0..1</code>, cyan inner walls A1–D2, pink open hallways).
+          </figcaption>
+        </figure>
+
+        <div>
+          <div class="card" style="margin-bottom: 1rem;">
+            <h3 style="margin-top: 0;">Implemented Controls</h3>
+            <table style="margin-top: 0.5rem;">
+              <thead>
+                <tr>
+                  <th>Input</th>
+                  <th>Effect</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>D-Pad Up / Down</strong></td>
+                  <td>Walk forward / backward (<code>0.05</code> units/key) on XZ plane with sinusoidal head-bob</td>
+                </tr>
+                <tr>
+                  <td><strong>D-Pad Left / Right</strong></td>
+                  <td>Rotate yaw (<code>heading</code>) by <code>&plusmn;1.0&deg;</code></td>
+                </tr>
+                <tr>
+                  <td><strong>D-Pad Center</strong></td>
+                  <td>Cycle texture filter: <code>NEAREST</code> &rarr; <code>LINEAR</code> &rarr; <code>MIPMAP</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Touch Drag</strong></td>
+                  <td>Free-look pitch (<code>lookupdown</code>) &amp; yaw scaled by <code>0.2</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Bottom-Left Tap</strong></td>
+                  <td>Tapping the bottom 10% left half toggles additive translucency (<code>blend</code>)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card" style="margin-bottom: 0;">
+            <h3 style="margin-top: 0;">Rendering Details</h3>
+            <ul style="margin-bottom: 0;">
+              <li><strong>Single draw call:</strong> All 108 vertices (36 triangles) drawn via <code>glDrawArrays(GL_TRIANGLES)</code>.</li>
+              <li><strong>Texture modes:</strong> Generates 3 GL textures from <code>mud.bmp</code>; uses <code>GL_GENERATE_MIPMAP</code> on GL11 or a custom software bitmap-halving loop on GL10.</li>
+              <li><strong>Blend mode:</strong> Uses <code>GL_SRC_ALPHA, GL_ONE</code> with depth testing turned off, giving an X-ray/hologram wireframe-like peek through walls.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. QUIRKS -->
+    <section id="quirks">
+      <h2><span class="section-num">05</span> Known Quirks &amp; Technical Debt</h2>
+      <div class="two-col">
+        <div class="card">
+          <h3 style="margin-top: 0; color: var(--yellow);">Gameplay &amp; Camera Blockers</h3>
+          <ul style="margin-bottom: 0;">
+            <li><strong>Ground-locked movement:</strong> Walking only modifies <code>xpos</code> and <code>zpos</code>; you cannot fly vertically along <code>Y</code> even when looking straight up/down.</li>
+            <li><strong>No simulation loop:</strong> Movement happens inside <code>onKeyDown</code> rather than continuous delta-time motion in <code>onDrawFrame</code>.</li>
+            <li><strong>Euler pitch/yaw limits:</strong> Touch look has no pitch clamping and cannot represent arbitrary 3D turns without gimbal lock.</li>
+            <li><strong>No collision detection:</strong> You pass freely through walls and out of the open hallways into the void.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="margin-top: 0; color: var(--orange);">Code &amp; Toolchain Quirks</h3>
+          <ul style="margin-bottom: 0;">
+            <li><strong>Swallowed system keys:</strong> <code>World.onKeyDown()</code> unconditionally returns <code>true</code> on every <code>ACTION_DOWN</code>, intercepting Back/Volume keys.</li>
+            <li><strong>Null hazard on bad asset:</strong> If <code>loadWorld()</code> catches an exception, <code>vertexBuffer</code> stays <code>null</code> and crashes on the first <code>draw()</code>.</li>
+            <li><strong>Inverted comments:</strong> In <code>Lesson10.java</code> (lines 115–116), the comments say blending is enabled and depth testing disabled when the code does the exact reverse.</li>
+            <li><strong>Pre-Gradle Android SDK:</strong> Built for Eclipse ADT + <code>android-7</code> (2010); requires Gradle migration to compile in modern Android Studio.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. FEATURE GAP -->
+    <section id="gap">
+      <h2><span class="section-num">06</span> Feature Gap Analysis: Current Prototype vs. <em>Knot in 3D</em></h2>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 820 230" width="820" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison of current 2D room walkthrough versus target 3D toroidal knot arena">
+          <!-- Left: Current State -->
+          <rect x="18" y="18" width="350" height="194" rx="10" fill="#121827" stroke="#354670" />
+          <text x="193" y="44" text-anchor="middle" fill="#98a6c9" font-family="sans-serif" font-size="12" font-weight="bold">CURRENT: FLAT XZ WALKTHROUGH</text>
+          <!-- Isometric flat plane -->
+          <polygon points="193,85 310,125 193,165 76,125" fill="rgba(96,165,250,0.12)" stroke="#60a5fa" stroke-width="1.6" />
+          <!-- Movement arrows on XZ only -->
+          <line x1="193" y1="125" x2="245" y2="108" stroke="#facc15" stroke-width="2.4" />
+          <line x1="193" y1="125" x2="145" y2="141" stroke="#facc15" stroke-width="1.6" stroke-dasharray="4 3" />
+          <circle cx="193" cy="125" r="5" fill="#facc15" />
+          <text x="193" y="192" text-anchor="middle" fill="#98a6c9" font-family="monospace" font-size="11">Fixed Y = 0.25 &bull; Static 36 tris &bull; No trails</text>
+
+          <!-- Divider arrow -->
+          <text x="410" y="122" text-anchor="middle" fill="#22d3ee" font-family="sans-serif" font-size="24">&rarr;</text>
+
+          <!-- Right: Target Knot in 3D -->
+          <rect x="452" y="18" width="350" height="194" rx="10" fill="#121827" stroke="#22d3ee" stroke-width="1.4" />
+          <text x="627" y="44" text-anchor="middle" fill="#22d3ee" font-family="sans-serif" font-size="12" font-weight="bold">TARGET: 16&times;16&times;16 KNOT IN 3D</text>
+          <!-- Wireframe 3D cube -->
+          <g fill="none" stroke="#354670" stroke-width="1.3">
+            <!-- Back face -->
+            <rect x="595" y="64" width="90" height="82" stroke-dasharray="4 3" />
+            <!-- Front face -->
+            <rect x="565" y="88" width="90" height="82" />
+            <!-- Connecting edges -->
+            <line x1="565" y1="88" x2="595" y2="64" />
+            <line x1="655" y1="88" x2="685" y2="64" />
+            <line x1="565" y1="170" x2="595" y2="146" />
+            <line x1="655" y1="170" x2="685" y2="146" />
+          </g>
+          <!-- Player cyan 3D contrail -->
+          <polyline points="580,152 622,152 622,108 665,108 665,78 630,78" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="630" cy="78" r="4.5" fill="#ffffff" stroke="#22d3ee" stroke-width="2" />
+          <!-- Chaser magenta 3D contrail -->
+          <polyline points="670,136 640,136 640,118 590,118 590,94 612,94" fill="none" stroke="#f43f8e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="612" cy="94" r="4.5" fill="#facc15" stroke="#f43f8e" stroke-width="2" />
+          <text x="627" y="194" text-anchor="middle" fill="#98a6c9" font-family="monospace" font-size="11">6 axes (&plusmn;X,&plusmn;Y,&plusmn;Z) &bull; Wrap-around &bull; AI trails</text>
+        </svg>
+        <figcaption>Figure 3 — Architectural shift needed to evolve the NeHe walkthrough template into <em>Contrail</em>.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Game System</th>
+              <th>Target for <em>Contrail</em> (<em>Knot in 3D</em>)</th>
+              <th>Current Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>OpenGL ES Renderer</strong></td>
+              <td>Fullscreen 3D perspective viewport &amp; render loop</td>
+              <td><span class="badge badge-done">Done</span></td>
+            </tr>
+            <tr>
+              <td><strong>Input Handling</strong></td>
+              <td>Directional swipes for 90&deg; 3D turns + flip / speed buttons</td>
+              <td><span class="badge badge-partial">Partial</span></td>
+            </tr>
+            <tr>
+              <td><strong>3D Arena Topology</strong></td>
+              <td>16&times;16&times;16 toroidal wrap-around lattice with visual grid markers</td>
+              <td><span class="badge badge-todo">Not Started</span></td>
+            </tr>
+            <tr>
+              <td><strong>6-Direction Flight &amp; Basis Math</strong></td>
+              <td>Continuous forward motion; orthonormal <code>forward/up/right</code> vectors (no gimbal lock) + 180&deg; flip</td>
+              <td><span class="badge badge-todo">Not Started</span></td>
+            </tr>
+            <tr>
+              <td><strong>Dynamic Contrail Meshes</strong></td>
+              <td>Real-time extruded 3D tubes/beams appended along each mover's path</td>
+              <td><span class="badge badge-todo">Not Started</span></td>
+            </tr>
+            <tr>
+              <td><strong>Collision &amp; Occupancy Grid</strong></td>
+              <td>3D cell array tracking occupied space and triggering crashes</td>
+              <td><span class="badge badge-todo">Not Started</span></td>
+            </tr>
+            <tr>
+              <td><strong>AI Chasers</strong></td>
+              <td>Autonomous opponents weaving colored trails and hunting the player</td>
+              <td><span class="badge badge-todo">Not Started</span></td>
+            </tr>
+            <tr>
+              <td><strong>HUD, Scoring &amp; Sound</strong></td>
+              <td>Score, lives, speed/orientation indicator, retro synth SFX</td>
+              <td><span class="badge badge-todo">Not Started</span></td>
+            </tr>
+            <tr>
+              <td><strong>Branding &amp; Modern Build</strong></td>
+              <td>Contrail name/icon + Gradle (or cross-platform WebGL/engine port)</td>
+              <td><span class="badge badge-todo">Not Started</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. ROADMAP -->
+    <section id="roadmap">
+      <h2><span class="section-num">07</span> Suggested Roadmap to Finish <em>Contrail</em></h2>
+
+      <div class="roadmap-step">
+        <div class="step-num">01</div>
+        <div>
+          <h3>Modernize the Build (or Re-target WebGL / Modern Android)</h3>
+          <p style="margin-bottom: 0;">
+            Migrate from legacy Eclipse ADT (<code>android-7</code>) to Gradle + modern Android SDK (updating <code>strings.xml</code> and replacing the NeHe icon/mud texture), or carry the design directly into a browser-playable WebGL / Three.js build for zero-friction iteration.
+          </p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="step-num">02</div>
+        <div>
+          <h3>Implement a Gimbal-Lock-Free 3D Flight Camera</h3>
+          <p style="margin-bottom: 0;">
+            Replace <code>heading</code> / <code>lookupdown</code> / <code>walkbias</code> with an orthonormal basis (<code>forward</code>, <code>up</code>, <code>right</code>) or quaternion. Drive continuous forward velocity from frame <code>deltaTime</code> and smoothly slerp/interpolate 90&deg; turns on all six axes.
+          </p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="step-num">03</div>
+        <div>
+          <h3>Build the 16&times;16&times;16 Toroidal Grid &amp; Dynamic Contrails</h3>
+          <p style="margin-bottom: 0;">
+            Track occupied cells in a <code>byte[16][16][16]</code> array with modulo wrap-around. Replace <code>world.txt</code> with procedural glowing grid reference cues and dynamically generated trail segments behind every moving craft, rendering wrapped ghost sectors so edges look seamless.
+          </p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="step-num">04</div>
+        <div>
+          <h3>Add Collision Detection, Mobile Swipes &amp; the "Flip" Maneuver</h3>
+          <p style="margin-bottom: 0;">
+            Check occupancy on cell entry to detect crashes. Map touchscreen swipes (left/right/up/down) to relative 90&deg; turns and add a quick-access button or double-tap for <em>Knot in 3D</em>'s signature flip maneuver and speed control.
+          </p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="step-num">05</div>
+        <div>
+          <h3>Add AI Chasers, Orientation HUD &amp; Retro Audio</h3>
+          <p style="margin-bottom: 0;">
+            Introduce one or more AI chasers with basic lookahead obstacle avoidance and contrasting neon trail colors. Finish with a clean HUD (score, lives, 3D heading cue) and crisp ZX Spectrum–inspired audio feedback.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <strong>Contrail</strong> &mdash; <code>com.mackrill.contrail</code> &bull; Inspired by <em>Knot in 3D</em> (Malcolm Evans, 1983).
+      </div>
+      <div>
+        Starter code credit: NeHe OpenGL Lesson 10 Android port by Savas Ziplies (INsanityDesign).
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

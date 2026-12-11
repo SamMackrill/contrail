@@ -1,0 +1,20 @@
+{
+  "name": "contrail-knot-in-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Faithful web reproduction of the 1983 ZX Spectrum game Knot in 3D (Contrail)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "publish": "npm run build && node scripts/publish-here-now.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}

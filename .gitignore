@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.herenow/
+.DS_Store
+*.local
+Knot-in-3D_ZX-Spectrum_EN/
+Knot-in-3D_ZX-Spectrum_EN.zip
