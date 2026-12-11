@@ -53,16 +53,47 @@ npm run dev
 
 Open the local URL printed by Vite (typically `http://localhost:5173`).
 
-### Testing, Production Build & Publishing
+### Testing & Production Build
 
 ```bash
 npm test        # Run Vitest unit tests (3D basis math, toroidal grid, simulation)
 npm run build   # Type-check with TypeScript and emit static bundle into dist/
 npm run preview # Preview the production build locally
-npm run publish # Build and publish dist/ to here.now (uses here-now.json)
 ```
 
-Live deployment: **https://bronze-savoy-yq5k.here.now/**
+---
+
+## Publishing to here.now
+
+This project is deployed to **https://bronze-savoy-yq5k.here.now/** using [`here-now.json`](here-now.json) and [`scripts/publish-here-now.mjs`](scripts/publish-here-now.mjs).
+
+### Target Configuration
+
+[`here-now.json`](here-now.json) pins the live deployment target:
+
+- **`slug`:** `bronze-savoy-yq5k`
+- **`siteUrl`:** `https://bronze-savoy-yq5k.here.now/`
+- **`outputDirectory`:** `dist`
+
+### Prerequisites
+
+- **Node.js 22.12+** (the publish script uses built-in Node APIs with no external dependencies).
+- **here.now API key**, supplied in either location:
+  - `HERENOW_API_KEY` environment variable, or
+  - `~/.herenow/credentials` (plain-text file containing the account key).
+
+### Publish Command
+
+```bash
+npm run publish
+```
+
+This runs `npm run build && node scripts/publish-here-now.mjs`, which:
+
+1. Type-checks and builds the static production bundle into `dist/`.
+2. Collects files under `dist/` (excluding dotfiles and `.map` sourcemaps) and verifies `dist/index.html` exists.
+3. Updates the existing `bronze-savoy-yq5k` site in place via the `https://here.now/api/v1/publish/bronze-savoy-yq5k` API and finalizes the new version.
+4. Saves publish metadata in `.herenow/state.json` (gitignored). If the live site was updated elsewhere since this checkout's last publish, the script stops and asks you to reconcile before overwriting.
 
 ---
 
@@ -73,6 +104,9 @@ The codebase separates pure simulation, 3D math, rendering, input, and audio so 
 ```text
 contrail/
 ├── docs/2010-android-prototype/    # Preserved historical documentation of the 2010 Android prototype
+├── here-now.json                   # here.now deployment target (slug, siteUrl, outputDirectory)
+├── scripts/
+│   └── publish-here-now.mjs        # Zero-dependency here.now publisher (Node 22.12+)
 ├── src/
 │   ├── engine/
 │   │   ├── math3d.ts               # Gimbal-lock-free orthonormal basis, 90°/180° turns, Rodrigues slerp
